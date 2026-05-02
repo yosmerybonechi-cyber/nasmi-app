@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NASMI Planner de Poder</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <!-- WEB SPLASH SCREEN -->
+    <div id="splash-screen">
+        <img src="logo.png" alt="NASMI Logo" class="splash-logo">
+    </div>
+
+    <div id="app-container">
+
+        <!-- FASE 1: LOGIN -->
+        <section id="fase1" class="active">
+            <div class="glass-card">
+                <div class="nasmi-logo-container">
+                    <h1 class="premium-title">NASMI PLANNER</h1>
+                    <p class="frase-impacto">No es un planner. Es el control de tu vida.</p>
+                    <div class="pulse-container">
+                        <svg width="100" height="30" viewBox="0 0 100 30">
+                            <polyline points="0,15 35,15 40,5 45,25 50,15 100,15" fill="none" stroke="#00ff88"
+                                stroke-width="2" />
+                        </svg>
+                    </div>
+                </div>
+
+                <input type="text" id="user-name" placeholder="Tu nombre..." class="nasmi-input t-nombre_input">
+
+                <div class="gender-selector">
+                    <label class="gender-option"><input type="radio" name="gender" value="F"> <span>F</span></label>
+                    <label class="gender-option"><input type="radio" name="gender" value="M"> <span>M</span></label>
+                    <label class="gender-option"><input type="radio" name="gender" value="O"> <span
+                            class="t-otros">Otros</span></label>
+                </div>
+
+                <select id="lang-selector" class="nasmi-input" onchange="cambiarIdioma()">
+                    <option value="es">Español</option>
+                    <option value="it">Italiano</option>
+                    <option value="en">Inglés</option>
+                    <option value="de">Alemán</option>
+                    <option value="fr">Francés</option>
+                    <option value="pt">Portugués</option>
+                    <option value="ru">Ruso</option>
+                    <option value="zh">Chino</option>
+                    <option value="ar">Árabe</option>
+                </select>
+
+                <button id="btn-entrar" class="btn-primary t-entrar" style="width:100%">ENTRAR</button>
+            </div>
+        </section>
+
+        <!-- FASE 2: DASHBOARD PRINCIPAL -->
+        <section id="fase2">
+            <div class="glass-card">
+                <div class="welcome-header">
+                    <h2 id="display-name">Hola</h2>
+                    <p id="current-date" class="date-text"></p>
+                </div>
+                <div class="mensaje-dia" data-i18n="mensaje_dia">Cada pequeña acción hoy construye tu versión más fuerte.</div>
+
+                <style>
+                    /* Forzar visibilidad del formulario en el dashboard */
+                    #form-mision { display: block !important; }
+                </style>
+
+                <!-- RUTINA DEL DÍA (MISIONES) -->
+                <div id="rutina-diaria-container" class="glass-card" style="margin: 20px 0; border: 1px solid var(--emerald); background: rgba(0, 255, 136, 0.05);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="font-size: 1.2rem;">⚡</span>
+                            <h3 style="font-size: 1rem; color: var(--emerald); letter-spacing: 1px; margin:0; font-weight: 800;">RUTINA DEL DÍA</h3>
+                        </div>
+                        <div class="mission-progress-ring" style="width: 45px; height: 45px; position: relative;">
+                            <svg viewBox="0 0 36 36" class="circular-chart" style="width: 100%; height: 100%;">
+                                <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                <path id="progress-circle" class="circle" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                <text x="18" y="20.35" class="percentage" id="mission-pct" style="font-size: 10px; fill: #ff4444; text-anchor: middle; transition: fill 0.3s; font-weight: bold;">0%</text>
+                            </svg>
+                        </div>
+                    </div>
+                    
+                    <div id="mensaje-rutina" style="font-size: 0.85rem; color: #ff4444; font-weight: bold; margin-bottom: 15px; font-style: italic;">Empieza. Nadie lo hará por ti.</div>
+
+                    <div id="form-mision" style="margin-bottom: 15px;">
+                        <h3 id="form-mision-titulo" data-i18n="asignar_mision" style="display: none;">Asignar Misión</h3>
+                        <div style="display: flex; gap: 8px;">
+                            <input type="text" id="mision-texto" placeholder="¿Qué vas a hacer hoy?" class="nasmi-input" style="flex: 1; padding: 10px;">
+                            <input type="time" id="mision-hora" class="nasmi-input" value="12:00" style="width: 90px; padding: 10px;">
+                            <button onclick="registrarMision()" class="btn-primary" style="padding: 10px 15px; background: linear-gradient(135deg, #00c896, #00ffae); box-shadow: 0 0 10px #00ffae; color: #000; font-weight: bold; border: none; border-radius: 8px;">+</button>
+                        </div>
+                    </div>
+
+                    <div id="lista-misiones" class="mission-list-container">
+                        <!-- Las misiones (tareas) aparecerán como tarjetas aquí -->
+                    </div>
+
+                    <script>
+                        document.addEventListener("DOMContentLoaded", function() {
+                            const observer = new MutationObserver(actualizarMensajeRutina);
+                            const listaMisiones = document.getElementById("lista-misiones");
+                            if (listaMisiones) {
+                                observer.observe(listaMisiones, { childList: true, subtree: true });
+                            }
+                            
+                            // Verificar estado inicial tras 1 segundo para dar tiempo a nasmi.js a renderizar
+                            setTimeout(actualizarMensajeRutina, 1000);
+                        });
+
+                        function actualizarMensajeRutina() {
+                            const lista = document.getElementById("lista-misiones");
+                            if (!lista) return;
+                            
+                            const total = lista.querySelectorAll(".mission-card").length;
+                            const hechas = lista.querySelectorAll(".mission-card.completed").length;
+                            const msg = document.getElementById("mensaje-rutina");
+                            const pctText = document.getElementById("mission-pct");
+                            
+                            if (total === 0 || hechas === 0) {
+                                msg.innerText = "Empieza ahora. No mañana.";
+                                msg.style.color = "#ff4444";
+                                if(pctText) { pctText.style.fill = "#ff4444"; pctText.style.fontWeight = "normal"; }
+                            } else if (hechas < total) {
+                                msg.innerText = "Sigue. No te frenes.";
+                                msg.style.color = "#00ffae";
+                                if(pctText) { pctText.style.fill = "#00ffae"; pctText.style.fontWeight = "bold"; }
+                            } else {
+                                msg.innerText = "Cumpliste. Así se construye disciplina.";
+                                msg.style.color = "var(--gold)";
+                                if(pctText) { pctText.style.fill = "var(--gold)"; pctText.style.fontWeight = "bold"; }
+                            }
+                        }
+                    </script>
+                    <style>
+                        /* Brillo para la primera tarea (empuje visual) */
+                        .mission-list-container .mission-card:not(.completed):first-child {
+                            border: 1px solid #00ffae;
+                            box-shadow: 0 0 8px #00ffae;
+                        }
+                    </style>
+                </div>
+
+                <!-- SISTEMA DE BLINDAJE (COPIA Y RESTAURACIÓN) -->
+                <div id="backup-container"
+                    style="margin: 15px 0; padding: 12px; background: rgba(0,255,136,0.1); border: 1px solid #00ff88; border-radius: 12px; text-align: center; display: flex; gap: 10px; justify-content: center; align-items: center;">
+                    <button onclick="respaldarDatos()" class="t-guardar"
+                        style="background: none; border: none; color: #00ff88; font-weight: bold; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; gap: 4px;">
+                        <span class="icon">💾</span> <span data-i18n="guardar">GUARDAR</span>
+                    </button>
+                    <div style="width: 1px; height: 20px; background: rgba(0,255,136,0.3);"></div>
+                    <button onclick="restaurarDatos()" class="t-cargar_copia"
+                        style="background: none; border: none; color: #aaa; font-weight: bold; cursor: pointer; font-size: 0.85rem; display: flex; align-items: center; gap: 4px;">
+                        <span class="icon">📂</span> <span data-i18n="cargar_copia">CARGAR COPIA</span>
+                    </button>
+                </div>
+
+                <div class="main-menu">
+                    <button class="menu-item card-main" id="btn-ir-agenda">
+                        <span class="icon">📅</span> <span data-i18n="agenda">AGENDA</span>
+                    </button>
+                    <button class="menu-item" id="btn-ir-finanzas">
+                        <span class="icon">💰</span> <span data-i18n="finanzas">FINANZAS</span>
+                    </button>
+                    <button class="menu-item" id="btn-ir-personal">
+                        <span class="icon">🧘</span> <span data-i18n="vida">VIDA PERSONAL</span>
+                    </button>
+                    <button class="menu-item" id="btn-ir-productividad">
+                        <span class="icon">🚀</span> <span data-i18n="productividad">PRODUCTIVIDAD</span>
+                    </button>
+                    <button class="menu-item" id="btn-ir-deporte">
+                        <span class="icon">🏃</span> <span data-i18n="deporte">DEPORTE</span>
+                    </button>
+                    <button class="menu-item" id="btn-ir-compras">
+                        <span class="icon">🛒</span> <span data-i18n="compras">COMPRAS</span>
+                    </button>
+                    <button class="menu-item" id="btn-ir-notas">
+                        <span class="icon">📝</span> <span data-i18n="notas">NOTAS</span>
+                    </button>
+                    <button class="menu-item" id="btn-ir-turnos">
+                        <span class="icon">⏱️</span> <span data-i18n="turnos">TURNOS</span>
+                    </button>
+
+                    <button id="btn-ciclo" class="menu-item" style="display:none;">
+                        <span class="icon">🌸</span> <span data-i18n="ciclo">MI CICLO</span>
+                    </button>
+                    <input type="date" id="ciclo-fecha-input" style="display:none;"
+                        onchange="guardarCicloPro(this.value)">
+                </div>
+
+                <!-- BLOQUE INTELIGENTE DE TURNO -->
+                <div id="turno-dashboard-card" class="glass-card"
+                    style="margin-top: 20px; display: none; border: 1px solid var(--emerald); background: rgba(0, 255, 136, 0.05);">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 5px;">
+                        <span style="font-size: 1.2rem;">⏱️</span>
+                        <h3 style="font-size: 0.8rem; color: var(--emerald); letter-spacing: 1px; margin:0;"><span data-i18n="turno_hoy">TURNO DE
+                            HOY:</span> <span id="turno-dashboard-tipo" style="font-weight:bold;"></span></h3>
+                    </div>
+                    <div id="turno-dashboard-msg"
+                        style="font-size: 0.85rem; color: #fff; font-style: italic; margin-top:5px;">
+                        <!-- Mensaje inteligente de turno -->
+                    </div>
+                </div>
+
+                <!-- RECOMENDACIÓN DEL DÍA -->
+                <div id="recommendation-card" class="glass-card"
+                    style="margin-top: 20px; border: 1px solid var(--gold); background: rgba(212, 175, 55, 0.05);">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                        <span style="font-size: 1.2rem;">💡</span>
+                        <h3 data-i18n="recomendacion" style="font-size: 0.8rem; color: var(--gold); letter-spacing: 1px;">
+                            RECOMENDACIÓN DEL DÍA</h3>
+                    </div>
+                    <div id="recommendation-content"
+                        style="font-size: 0.9rem; color: #fff; font-weight: 600; line-height: 1.4;">
+                        Cargando recomendación...
+                    </div>
+                </div>
+
+                <!-- ANÁLISIS DE COMPORTAMIENTO -->
+                <div id="behavior-card" class="glass-card"
+                    style="margin-top: 20px; display: none; border: 1px solid var(--emerald);">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                        <span style="font-size: 1.2rem;">🔍</span>
+                        <h3 data-i18n="analisis_comportamiento"
+                            style="font-size: 0.8rem; color: var(--emerald); letter-spacing: 1px;">ANÁLISIS DE
+                            COMPORTAMIENTO</h3>
+                    </div>
+                    <div id="behavior-content" style="font-size: 0.85rem; color: #ddd; line-height: 1.4;">
+                        <!-- Insights dinámicos aquí -->
+                    </div>
+                </div>
+
+                <!-- ANÁLISIS INTELIGENTE -->
+                <div id="insight-card" class="glass-card"
+                    style="margin-top: 20px; display: none; border: 1px solid var(--gold);">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                        <span style="font-size: 1.2rem;">🧠</span>
+                        <h3 data-i18n="analisis_inteligente"
+                            style="font-size: 0.8rem; color: var(--gold); letter-spacing: 1px;">ANÁLISIS INTELIGENTE
+                        </h3>
+                    </div>
+                    <div id="insight-content" style="font-size: 0.85rem; color: #ddd; line-height: 1.4;">
+                        <!-- Mensajes dinámicos aquí -->
+                    </div>
+                </div>
+
+                <!-- RESUMEN DIARIO -->
+                <div id="daily-summary" class="glass-card" style="margin-top: 20px;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h3 data-i18n="resumen" style="font-size: 0.8rem; color: var(--emerald); letter-spacing: 1px;">
+                            RESUMEN DE HOY</h3>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <button onclick="verHistorial()" data-i18n="historial"
+                                style="background: rgba(0,255,136,0.1); border: 1px solid var(--emerald); color: var(--emerald); font-size: 0.55rem; padding: 4px 8px; border-radius: 8px; cursor: pointer; font-weight: bold; letter-spacing: 0.5px;">VER
+                                HISTORIAL</button>
+                            <span id="resumen-fecha-label" style="font-size: 0.6rem; color: #666;">--</span>
+                        </div>
+                    </div>
+                    <div class="summary-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                        <div class="summary-item"
+                            style="background: rgba(255,255,255,0.02); padding: 10px; border-radius: 12px; text-align: center;">
+                            <span data-i18n="gastos"
+                                style="display: block; font-size: 0.6rem; color: #888;">GASTOS</span>
+                            <span id="sum-gastos"
+                                style="font-size: 0.9rem; font-weight: 700; color: var(--danger);">$0</span>
+                        </div>
+                        <div class="summary-item"
+                            style="background: rgba(255,255,255,0.02); padding: 10px; border-radius: 12px; text-align: center;">
+                            <span data-i18n="animo" style="display: block; font-size: 0.6rem; color: #888;">ÁNIMO</span>
+                            <span id="sum-animo" style="font-size: 0.9rem;">--</span>
+                        </div>
+                        <div class="summary-item"
+                            style="background: rgba(255,255,255,0.02); padding: 10px; border-radius: 12px; text-align: center;">
+                            <span data-i18n="actividad"
+                                style="display: block; font-size: 0.6rem; color: #888;">ACTIVIDAD</span>
+                            <span id="sum-actividad" style="font-size: 0.7rem; font-weight: 600;">--</span>
+                        </div>
+                        <div class="summary-item"
+                            style="background: rgba(255,255,255,0.02); padding: 10px; border-radius: 12px; text-align: center;">
+                            <span data-i18n="misiones"
+                                style="display: block; font-size: 0.6rem; color: #888;">MISIONES</span>
+                            <span id="sum-misiones"
+                                style="font-size: 0.9rem; font-weight: 700; color: var(--gold);">0/0</span>
+                        </div>
+                        <div class="summary-item"
+                            style="background: rgba(255,255,255,0.02); padding: 10px; border-radius: 12px; text-align: center;">
+                            <span data-i18n="crecimiento"
+                                style="display: block; font-size: 0.6rem; color: #888;">CRECIMIENTO</span>
+                            <span id="sum-crecimiento"
+                                style="font-size: 0.9rem; font-weight: 700; color: var(--emerald);">0%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FASE 3: AGENDA -->
+        <section id="fase3">
+            <div class="glass-card mission-center">
+                <div class="agenda-header-nav">
+                    <button class="btn-back" onclick="mostrarFase('fase2')">⬅</button>
+                    <div class="command-info">
+                        <h2 id="mission-greeting" data-i18n="centro_misiones">Centro de Misiones</h2>
+                        <span id="mission-date" class="mission-date">--</span>
+                    </div>
+                </div>
+
+
+                <!-- PANEL DE CICLO AVANZADO -->
+                <div id="cycle-status-panel" class="cycle-panel-pro" style="display:none;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span id="fase-actual" class="fase-badge badge-folicular">Fase Folicular</span>
+                        <button class="config-btn" data-i18n="configurar" onclick="abrirConfigCiclo()">⚙️ CONFIGURAR</button>
+                    </div>
+                    <div class="status-grid">
+                        <div class="status-item">
+                            <span class="status-label" data-i18n="proxima_regla">Próxima Regla</span>
+                            <span id="label-proxima-regla" class="status-value">-- días</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label" data-i18n="ovulacion">Ovulación</span>
+                            <span id="label-proxima-ovulacion" class="status-value">-- días</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="calendar-header-pro"
+                    style="display:flex; justify-content:space-between; align-items:center; margin: 15px 0; background:rgba(255,255,255,0.05); padding:10px; border-radius:10px; border:1px solid rgba(0,255,136,0.2);">
+                    <button onclick="cambiarMes(-1)"
+                        style="background:none; border:none; color:#00ff88; cursor:pointer; font-size:1.2rem; font-weight:bold;">❮</button>
+                    <h3 id="calendar-month-year"
+                        style="margin:0; font-size:0.8rem; letter-spacing:1.5px; color:#fff; text-transform:uppercase;">
+                        Cargando...</h3>
+                    <button onclick="cambiarMes(1)"
+                        style="background:none; border:none; color:#00ff88; cursor:pointer; font-size:1.2rem; font-weight:bold;">❯</button>
+                </div>
+                <div id="calendar-grid"></div>
+            </div>
+        </section>
+
+        <!-- FASE 4: FINANZAS (EL DASHBOARD COMPLETO) -->
+        <section id="fase4">
+            <div class="dashboard-header">
+                <button class="btn-back" onclick="mostrarFase('fase2')">←</button>
+                <div class="header-info">
+                    <h1 data-i18n="finanzas">Finanzas</h1>
+                    <small data-i18n="dash_poder">DASHBOARD DE PODER</small>
+                </div>
+                <div style="width: 24px;"></div>
+            </div>
+
+            <!-- BALANCE PRINCIPAL -->
+            <div class="balance-card-premium">
+                <div class="balance-meta">
+                    <span data-i18n="balance_disponible">Balance disponible</span>
+                    <span id="fecha-finanzas" class="fecha-pequena">--</span>
+                </div>
+                <div class="balance-main">
+                    <h2 id="total-balance">$0.00</h2>
+                    <div class="coin-badge">1:10 <span class="coin-icon">🪙</span></div>
+                </div>
+                <div class="slider-wrapper">
+                    <div class="slider-labels">
+                        <span>1</span>
+                        <span>15</span>
+                    </div>
+                    <div class="premium-slider">
+                        <div class="p-slider-track">
+                            <div class="p-slider-fill" id="balance-progress"></div>
+                            <div class="p-slider-thumb" id="balance-thumb"></div>
+                        </div>
+                    </div>
+                    <div class="slider-markers">
+                        <span>1</span><span>0</span><span>12</span><span>13</span><span>12</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MENSAJE DINÁMICO -->
+            <div id="nasmi-message-box" class="message-banner">
+                <span id="nasmi-message-icon">✨</span>
+                <p id="nasmi-message-text">¡Bienvenido! Tu imperio financiero comienza aquí.</p>
+            </div>
+
+            <!-- ACCIONES RÁPIDAS -->
+            <div class="grid-actions-premium">
+                <button onclick="gastoRapido('Comida')" class="action-btn-p ing">
+                    <span class="icon-p">🍔</span>
+                    <span data-i18n="comida">COMIDA</span>
+                </button>
+                <button onclick="gastoRapido('Transporte')" class="action-btn-p gas">
+                    <span class="icon-p">🚗</span>
+                    <span data-i18n="viajes">VIAJES</span>
+                </button>
+                <button onclick="gastoRapido('Ocio')" class="action-btn-p aho">
+                    <span class="icon-p">🎉</span>
+                    <span data-i18n="ocio">OCIO</span>
+                </button>
+                <button onclick="gastoRapido('Otros')" class="action-btn-p deu">
+                    <span class="icon-p">🛒</span>
+                    <span data-i18n="otros">OTROS</span>
+                </button>
+            </div>
+
+            <!-- DISTRIBUCIÓN FINANCIERA (GAUGE) -->
+            <div class="glass-section distribucion">
+                <div class="section-header">
+                    <h3 data-i18n="distribucion_financiera">DISTRIBUCIÓN FINANCIERA</h3>
+                </div>
+                <div class="gauge-container">
+                    <div class="gauge-visual">
+                        <svg viewBox="0 0 100 60">
+                            <path class="gauge-bg" d="M 10 50 A 40 40 0 0 1 90 50" />
+                            <path id="gauge-fill" class="gauge-fill" d="M 10 50 A 40 40 0 0 1 90 50" />
+                        </svg>
+                        <div class="gauge-text">
+                            <span class="plus-sign">+</span>
+                            <span id="gauge-value">$0</span>
+                        </div>
+                    </div>
+                    <div class="gauge-stats">
+                        <div class="g-stat-row">
+                            <span class="g-label" data-i18n="ingresos">INGRESOS</span>
+                            <span class="g-value" id="dist-ingresos">+$0</span>
+                        </div>
+                        <div class="g-stat-row">
+                            <span class="g-label" data-i18n="gastos">GASTOS</span>
+                            <span class="g-value negative" id="dist-gastos">-$0</span>
+                        </div>
+                        <div class="g-stat-row">
+                            <span class="g-label" data-i18n="deuda">DEUDA</span>
+                            <span class="g-value warning" id="dist-deuda">-$0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RESUMEN FINANCIERO (PIRÁMIDE) -->
+            <div class="glass-section resumen">
+                <div class="section-header">
+                    <h3 data-i18n="resumen_financiero">RESUMEN FINANCIERO</h3>
+                    <span class="arrow-icon">❯</span>
+                </div>
+                <div class="pyramid-container">
+                    <div class="pyramid-visual">
+                        <svg viewBox="0 0 100 80">
+                            <defs>
+                                <linearGradient id="pyr-grad" x1="0%" y1="100%" x2="0%" y2="0%">
+                                    <stop offset="0%" style="stop-color:#00ff88;stop-opacity:0.2" />
+                                    <stop offset="100%" style="stop-color:#00ff88;stop-opacity:0.8" />
+                                </linearGradient>
+                            </defs>
+                            <polygon points="50,10 10,70 90,70" fill="url(#pyr-grad)" stroke="#00ff88"
+                                stroke-width="0.5" />
+                            <circle cx="50" cy="10" r="2" fill="#fff" class="pulse-point" />
+                        </svg>
+                        <div class="pyramid-value">
+                            <span id="pyramid-display">$0</span>
+                        </div>
+                    </div>
+                    <div class="resumen-details">
+                        <div class="r-detail-row">
+                            <span data-i18n="ingreso">INGRESO</span>
+                            <span id="res-ingresos">$0</span>
+                        </div>
+                        <div class="r-detail-row">
+                            <span data-i18n="gastos">GASTOS</span>
+                            <span id="res-gastos">-$0</span>
+                        </div>
+                        <div class="r-detail-row">
+                            <span data-i18n="ahorro">AHORRO</span>
+                            <span id="res-ahorro">-$0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="recent-movements">
+                    <h4 data-i18n="movimientos_recientes">Movimientos Recientes</h4>
+                    <div id="lista-movimientos" class="movements-list">
+                        <!-- Items dynamically added here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- REINICIAR (SUTIL) -->
+            <div style="margin: 20px 0 120px; text-align: center;">
+                <button onclick="reiniciarFinanzas()" class="btn-reset-sutil" data-i18n="reiniciar_finanzas">🔄 REINICIAR
+                    FINANZAS</button>
+            </div>
+        </section>
+
+        <!-- MODAL DE CONFIGURACIÓN DE CICLO -->
+        <div id="modal-ciclo" class="modal-overlay">
+            <div class="modal-content">
+                <h2 style="color:var(--emerald); margin-bottom:20px; text-align:center;" data-i18n="config_salud">
+                    Configuración de Salud</h2>
+
+                <label style="display:block; margin-bottom:8px; font-size:0.8rem; color:#888;"
+                    data-i18n="ultimo_periodo">Primer día de última
+                    regla:</label>
+                <input type="date" id="config-ultimo-periodo" class="nasmi-input">
+
+                <label style="display:block; margin-bottom:8px; font-size:0.8rem; color:#888;"
+                    data-i18n="duracion_ciclo">Duración del ciclo
+                    (días):</label>
+                <input type="number" id="config-duracion-ciclo" class="nasmi-input" value="28">
+
+                <label style="display:block; margin-bottom:8px; font-size:0.8rem; color:#888;"
+                    data-i18n="duracion_regla">Duración de regla
+                    (días):</label>
+                <input type="number" id="config-duracion-regla" class="nasmi-input" value="5">
+
+                <div class="form-buttons">
+                    <button onclick="guardarConfigSalud()" class="btn-primary" data-i18n="guardar">GUARDAR</button>
+                    <button onclick="cerrarConfigCiclo()" class="btn-secondary" data-i18n="cerrar">CERRAR</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL DE REGISTRO DE MOVIMIENTO (FINANZAS) -->
+        <div id="form-movimiento" class="modal-overlay">
+            <div class="modal-content glass-card-form">
+                <h3 id="form-titulo" data-i18n="registrar_movimiento">REGISTRAR MOVIMIENTO</h3>
+                <input type="number" id="form-monto" placeholder="Monto ($)" class="nasmi-input" data-i18n="monto_ph">
+                <input type="text" id="form-detail" placeholder="Detalle (ej. Comida, Sueldo...)"
+                    class="nasmi-input" data-i18n="detalle_ph">
+                <div class="form-buttons">
+                    <button onclick="procesarMovimiento()" class="btn-primary" data-i18n="guardar">GUARDAR</button>
+                    <button onclick="cerrarForm()" class="btn-secondary" data-i18n="cancelar">CANCELAR</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- FASE 5: VIDA PERSONAL (SISTEMA ADAPTATIVO) -->
+        <section id="fase5">
+            <div class="dashboard-header">
+                <button class="btn-back" onclick="mostrarFase('fase2')">←</button>
+                <div class="header-info">
+                    <h1 data-i18n="vida_personal">Vida Personal</h1>
+                    <small data-i18n="sis_adaptativo">SISTEMA ADAPTATIVO</small>
+                </div>
+                <div style="width: 24px;"></div>
+            </div>
+
+            <div class="personal-grid">
+                <!-- BLOQUE 1: ESTADO EMOCIONAL -->
+                <div class="personal-block">
+                    <h3 data-i18n="estado_emocional">Estado Emocional</h3>
+                    <div class="emotion-grid">
+                        <button class="emotion-btn" onclick="selectEmotion('Feliz', '😊')">😊<span
+                                data-i18n="feliz">Feliz</span></button>
+                        <button class="emotion-btn" onclick="selectEmotion('Tranquilo', '😌')">😌<span
+                                data-i18n="tranquilo">Tranquilo</span></button>
+                        <button class="emotion-btn" onclick="selectEmotion('Ansiedad', '😰')">😰<span
+                                data-i18n="ansiedad">Ansiedad</span></button>
+                        <button class="emotion-btn" onclick="selectEmotion('Depresión', '😔')">😔<span
+                                data-i18n="depresion">Depresión</span></button>
+                        <button class="emotion-btn" onclick="selectEmotion('Falta de Sueño', '😴')">😴<span
+                                data-i18n="sueno">Sueño</span></button>
+                    </div>
+                    <div id="emotion-feedback" class="adaptive-feedback"></div>
+                    <div id="breathing-exercise" class="breathing-container" style="display:none;">
+                        <p style="font-size:0.7rem; color:var(--emerald); margin-bottom:5px;" data-i18n="inhala">Inhala...
+                            Sostén... Exhala</p>
+                        <div class="breathing-circle breathing-active"></div>
+                    </div>
+                </div>
+
+                <!-- BLOQUE 2: SALUD FÍSICA -->
+                <div class="personal-block">
+                    <h3 data-i18n="salud_fisica">Salud Física</h3>
+                    <p style="font-size:0.7rem; color:#888; margin-bottom:8px;" data-i18n="como_te_sientes">¿Cómo te
+                        sientes
+                        hoy? (1-5)</p>
+                    <div class="health-rating">
+                        <div class="rating-dot" onclick="setHealthRating(1)">1</div>
+                        <div class="rating-dot" onclick="setHealthRating(2)">2</div>
+                        <div class="rating-dot" onclick="setHealthRating(3)">3</div>
+                        <div class="rating-dot" onclick="setHealthRating(4)">4</div>
+                        <div class="rating-dot" onclick="setHealthRating(5)">5</div>
+                    </div>
+                    <div class="meds-area">
+                        <p style="font-size:0.7rem; color:#888;" data-i18n="medicacion">Medicación</p>
+                        <div class="meds-input-group">
+                            <input type="text" id="med-name" placeholder="Nombre..."
+                                class="nasmi-input-small" data-i18n="nombre_med" style="text-align:left; font-style:normal;">
+                            <input type="time" id="med-time" class="nasmi-input-small" style="width:100px;">
+                            <button onclick="addMedication()"
+                                style="background:var(--emerald); border:none; border-radius:10px; width:40px; color:#000;">+</button>
+                        </div>
+                        <div id="meds-list" class="meds-list"></div>
+                    </div>
+                </div>
+
+                <!-- BLOQUE 3: ACTIVIDAD FÍSICA -->
+                <div class="personal-block">
+                    <h3 data-i18n="actividad_fisica">Actividad Física</h3>
+                    <div class="activity-grid">
+                        <button class="activity-btn" onclick="toggleActivity('Gym')">🏋️‍♂️ <span
+                                data-i18n="gym">Gym</span></button>
+                        <button class="activity-btn" onclick="toggleActivity('Caminar')">🚶 <span
+                                data-i18n="caminar">Caminar</span></button>
+                        <button class="activity-btn" onclick="toggleActivity('Pádel')">🎾 <span
+                                data-i18n="padel">Pádel</span></button>
+                        <button class="activity-btn" onclick="toggleActivity('Tenis')">🎾 <span
+                                data-i18n="tenis">Tenis</span></button>
+                        <button class="activity-btn" onclick="toggleActivity('Running')">🏃 <span
+                                data-i18n="run">Run</span></button>
+                        <button class="activity-btn" onclick="toggleActivity('Otro')">✨ <span
+                                data-i18n="otro">Otro</span></button>
+                    </div>
+                </div>
+
+                <!-- BLOQUE 4: ESTADO SENTIMENTAL -->
+                <div class="personal-block">
+                    <h3 data-i18n="estado_sentimental">Estado Sentimental</h3>
+                    <select id="sentimental-status" class="status-select"
+                        onchange="updateSentimentalQuestion(this.value)">
+                        <option value="" data-i18n="seleccionar">Seleccionar...</option>
+                        <option value="Soltero" data-i18n="soltero">Soltero/a</option>
+                        <option value="En relación" data-i18n="en_relacion">En relación</option>
+                        <option value="Complicado" data-i18n="complicado">Complicado</option>
+                        <option value="Buscando" data-i18n="buscando">Buscando</option>
+                    </select>
+                    <div id="sentimental-question" class="dynamic-question" style="display:none;"></div>
+                    <input type="text" id="sentimental-answer" placeholder="Tu respuesta..."
+                        class="nasmi-input-small" data-i18n="respuesta" style="display:none; margin-top:10px; text-align:left;">
+                    <div id="sentimental-feedback"
+                        style="display:none; color:#00ff99; font-size:0.8rem; margin-top:10px;">
+                    </div>
+                </div>
+
+                <button class="save-personal-btn" data-i18n="guardar_registro" onclick="savePersonalData()">GUARDAR
+                    REGISTRO</button>
+            </div>
+        </section>
+
+        <!-- BOTONES DE ACCIÓN FOOTER (GLOBAL PARA FINANZAS) -->
+        <div id="finanzas-footer" class="navbar-bottom" style="display:none;">
+            <div class="navbar-bottom-content">
+                <button id="btnIngresos" onclick="agregarIngreso()"><span>+</span> <span
+                        data-i18n="ingresos">Ingresos</span></button>
+                <button id="btnGastos" onclick="agregarGasto()"><span>-</span> <span
+                        data-i18n="gastos">Gastos</span></button>
+                <button id="btnAhorro" onclick="agregarAhorro()"><span>💰</span> <span
+                        data-i18n="ahorrar">Ahorrar</span></button>
+                <button id="btnDeuda" onclick="agregarDeuda()"><span>⚠️</span> <span
+                        data-i18n="deuda">Deuda</span></button>
+            </div>
+        </div>
+
+        <div id="nasmi-toast" class="nasmi-toast">Gasto registrado ✨</div>
+
+        <!-- FASE 7: PRODUCTIVIDAD Y CRECIMIENTO -->
+        <section id="fase7">
+            <div class="dashboard-header">
+                <button class="btn-back" onclick="mostrarFase('fase2')">←</button>
+                <div class="header-info">
+                    <h1 data-i18n="crecimiento">Crecimiento</h1>
+                    <small data-i18n="prod_diaria">PRODUCTIVIDAD DIARIA</small>
+                </div>
+                <div style="width: 24px;"></div>
+            </div>
+
+            <div class="personal-grid">
+                <!-- BLOQUE ESTUDIOS -->
+                <div class="personal-block">
+                    <h3 data-i18n="estudios">📚 ESTUDIOS</h3>
+                    <input type="text" id="estudioInput" placeholder="¿Qué estás estudiando?"
+                        class="nasmi-input" data-i18n="input_estudio">
+                    <textarea id="actividadEstudio" placeholder="¿Qué hiciste hoy?" class="nasmi-input" data-i18n="input_dia"
+                        style="height: 80px;"></textarea>
+
+                    <div style="margin-top: 10px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                            <span style="font-size: 0.65rem; color: #888;" data-i18n="progreso">PROGRESO</span>
+                            <span id="estudio-progreso-val"
+                                style="font-size: 0.65rem; color: var(--emerald); font-weight: 700;">0%</span>
+                        </div>
+                        <input type="range" id="progreso" min="0" max="100" value="0" class="premium-range"
+                            oninput="document.getElementById('estudio-progreso-val').innerText = this.value + '%'">
+                    </div>
+                </div>
+
+                <!-- BLOQUE EMPRENDIMIENTO -->
+                <div class="personal-block">
+                    <h3 data-i18n="emprendimiento">💡 EMPRENDIMIENTO</h3>
+                    <input type="text" id="idea" placeholder="Idea / Proyecto" class="nasmi-input" data-i18n="idea">
+                    <select id="estado" class="status-select" style="margin-bottom: 15px;">
+                        <option value="Inicio">🚀 <span data-i18n="inicio">Inicio</span></option>
+                        <option value="En progreso">🔄 <span data-i18n="en_progreso">En progreso</span></option>
+                        <option value="Activo">✅ <span data-i18n="activo">Activo</span></option>
+                    </select>
+                    <textarea id="accion" placeholder="¿Qué hiciste hoy para avanzar?" class="nasmi-input" data-i18n="accion"
+                        style="height: 80px;"></textarea>
+                </div>
+
+                <button class="save-personal-btn" data-i18n="guardar_progreso" onclick="saveProductivityData()">GUARDAR
+                    PROGRESO</button>
+                <div id="resumenProductividad" style="margin-top: 25px; padding-bottom: 30px;"></div>
+            </div>
+        </section>
+
+        <!-- FASE 8: DEPORTE Y ACTIVIDAD -->
+        <section id="fase8">
+            <div class="dashboard-header">
+                <button class="btn-back" onclick="mostrarFase('fase2')">←</button>
+                <div class="header-info">
+                    <h1>Deporte</h1>
+                    <small data-i18n="act_fisica_small">ACTIVIDAD FÍSICA</small>
+                </div>
+                <div style="width: 24px;"></div>
+            </div>
+
+            <div class="personal-grid">
+                <div class="personal-block">
+                    <h3>🏃 SELECCIONA TU ACTIVIDAD</h3>
+                    <div class="sport-grid">
+                        <button class="actividad-btn" onclick="selectSport(this, 'Gym')"><span>🏋️</span> Gym</button>
+                        <button class="actividad-btn" onclick="selectSport(this, 'Caminar')"><span>🚶</span>
+                            Caminar</button>
+                        <button class="actividad-btn" onclick="selectSport(this, 'Pádel')"><span>🎾</span>
+                            Pádel</button>
+                        <button class="actividad-btn" onclick="selectSport(this, 'Tenis')"><span>🏸</span>
+                            Tenis</button>
+                        <button class="actividad-btn" onclick="selectSport(this, 'Run')"><span>🏃</span> Run</button>
+                        <button class="actividad-btn" onclick="selectSport(this, 'Otro')"><span>✨</span> Otro</button>
+                    </div>
+                </div>
+
+                <button class="save-personal-btn" onclick="saveSportData()">GUARDAR ACTIVIDAD</button>
+                <div id="resumenDeporte" style="margin-top: 25px; padding-bottom: 30px;"></div>
+            </div>
+        </section>
+
+        <!-- FASE 9: LISTA DE LA COMPRA -->
+        <section id="fase9">
+            <div class="dashboard-header">
+                <button class="btn-back" onclick="mostrarFase('fase2')">←</button>
+                <div class="header-info">
+                    <h1>Lista de la compra</h1>
+                    <small data-i18n="gestion_diaria">GESTIÓN DIARIA</small>
+                </div>
+                <div style="width: 24px;"></div>
+            </div>
+
+            <div class="personal-grid">
+                <div class="compra-input-container">
+                    <input type="text" id="compra-input" placeholder="Añadir producto..."
+                        class="nasmi-input" data-i18n="compra_ph" onkeypress="if(event.key === 'Enter') anadirProducto()">
+                    <button class="compra-add-btn" onclick="anadirProducto()">+</button>
+                </div>
+
+                <div id="lista-compra-container" class="lista-compra-container">
+                    <!-- Productos dinámicos aquí -->
+                </div>
+
+                <button class="btn-vaciar-lista" onclick="vaciarListaCompra()">VACIAR LISTA</button>
+            </div>
+        </section>
+
+        <!-- FASE 10: NOTAS SUELTAS -->
+        <section id="fase10">
+            <div class="dashboard-header">
+                <button class="btn-back" onclick="mostrarFase('fase2')">←</button>
+                <div class="header-info">
+                    <h1>Notas</h1>
+                    <small data-i18n="ideas_record">IDEAS Y RECORDATORIOS</small>
+                </div>
+                <div style="width: 24px;"></div>
+            </div>
+
+            <div class="personal-grid">
+                <div class="compra-input-container">
+                    <input type="text" id="nota-input" placeholder="Escribe una nueva nota..."
+                        class="nasmi-input" data-i18n="nota_ph" onkeypress="if(event.key === 'Enter') anadirNota()">
+                    <button class="compra-add-btn" onclick="anadirNota()">+</button>
+                </div>
+
+                <div id="lista-notas-container" class="lista-compra-container">
+                    <!-- Notas dinámicas aquí -->
+                </div>
+            </div>
+        </section>
+
+        <!-- FASE 11: TURNOS -->
+        <section id="fase_turnos">
+            <div class="dashboard-header">
+                <button class="btn-back" onclick="mostrarFase('fase2')">←</button>
+                <div class="header-info">
+                    <h1>Turnos de Trabajo</h1>
+                    <small>Organiza tu semana laboral</small>
+                </div>
+                <div style="width: 24px;"></div>
+            </div>
+
+            <div class="personal-grid">
+                <div class="personal-block">
+                    <h3>ASIGNAR TURNO</h3>
+                    <select id="turno-tipo" class="status-select" style="margin-bottom: 15px;">
+                        <option value="mañana">Mañana</option>
+                        <option value="tarde">Tarde</option>
+                        <option value="noche">Noche</option>
+                        <option value="libre">Libre</option>
+                    </select>
+
+                    <div style="display:flex; gap:10px; margin-bottom: 15px;">
+                        <div style="flex:1;">
+                            <label style="font-size:0.7rem; color:#888;">Inicio:</label>
+                            <input type="time" id="turno-inicio" class="nasmi-input" style="text-align:center;">
+                        </div>
+                        <div style="flex:1;">
+                            <label style="font-size:0.7rem; color:#888;">Fin:</label>
+                            <input type="time" id="turno-fin" class="nasmi-input" style="text-align:center;">
+                        </div>
+                    </div>
+
+                    <button class="save-personal-btn" onclick="UI_guardarTurno()">GUARDAR TURNO</button>
+                    <div id="turno-feedback"
+                        style="display:none; color:#00ff99; font-size:0.85rem; margin-top:15px; text-align:center; font-weight:bold;">
+                    </div>
+                </div>
+
+                <div class="personal-block" style="margin-top:20px;">
+                    <h3>PRÓXIMOS 7 DÍAS</h3>
+                    <div id="lista-turnos-semana">
+                        <!-- Generado por JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+
+        <!-- FASE 6: HISTORIAL VISUAL -->
+        <section id="fase6">
+            <div class="dashboard-header">
+                <button class="btn-back" onclick="mostrarFase('fase2')">←</button>
+                <div class="header-info">
+                    <h1>Historial</h1>
+                    <small data-i18n="reg_diarios">REGISTROS DIARIOS</small>
+                </div>
+                <div style="width: 24px;"></div>
+            </div>
+
+            <!-- GRÁFICO DE EVOLUCIÓN -->
+            <div class="stats-card" id="historial-chart-wrapper"
+                style="margin-bottom: 20px; padding: 20px; display: none;">
+                <h3 style="font-size: 0.65rem; color: var(--gold); letter-spacing: 2px; margin-bottom: 20px;">EVOLUCIÓN
+                    DE
+                    BALANCE</h3>
+
+                <div id="historial-chart-container"
+                    style="height: 140px; width: 100%; position: relative; padding: 0 10px;">
+                    <!-- Grid Background -->
+                    <div
+                        style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.1;">
+                        <div style="border-top: 1px solid #fff; height: 33%;"></div>
+                        <div style="border-top: 1px solid #fff; height: 33%;"></div>
+                        <div style="border-top: 1px solid #fff; height: 33%;"></div>
+                    </div>
+
+                    <svg id="historial-svg-chart" viewBox="0 0 100 40" preserveAspectRatio="none"
+                        style="width: 100%; height: 100%; overflow: visible; z-index: 2;">
+                        <path id="chart-path" d="" fill="none" stroke="var(--emerald)" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+                        <g id="chart-points"></g>
+                        <g id="chart-labels"></g>
+                    </svg>
+                </div>
+
+                <div id="historial-prediccion"
+                    style="margin-top: 15px; padding: 10px; background: rgba(255,255,255,0.02); border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">
+                    <!-- Mensaje de predicción dinámico -->
+                </div>
+            </div>
+
+            <div id="historial-lista" class="historial-grid">
+                <!-- Tarjetas de historial dinámicas aquí -->
+            </div>
+        </section>
+    </div>
+
+    <script src="nasmi.js"></script>
+</body>
+
+</html>
